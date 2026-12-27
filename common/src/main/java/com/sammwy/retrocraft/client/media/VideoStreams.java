@@ -40,7 +40,7 @@ public final class VideoStreams {
         stream.local = false;
         stream.lastSeen = System.nanoTime();
         synchronized (stream) {
-            if (stream.pending.size() >= 4) {
+            if (stream.pending.size() >= 12) {
                 stream.pending.clear();
                 if (!packet.frame().keyframe()) {
                     stream.needsResync = true;

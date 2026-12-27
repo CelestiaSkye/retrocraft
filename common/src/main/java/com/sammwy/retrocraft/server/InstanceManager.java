@@ -168,6 +168,13 @@ public final class InstanceManager implements AutoCloseable {
             return result;
         }
 
+        /** Takes only the newest picture; audio stays queued for the server tick. */
+        synchronized FrameCodec.Frame takeFrame() {
+            var result = frame;
+            frame = null;
+            return result;
+        }
+
         synchronized void clear() {
             frame = null;
             audio = new ByteArrayOutputStream();
@@ -1582,17 +1589,34 @@ public final class InstanceManager implements AutoCloseable {
                     watcher.lastSent = session.audioSequence;
                 }
             }
-        if (now + 1_000_000L < session.nextStream
+        sendVideo(session, now);
+    }
+
+    /** Sends a fresh picture as soon as the server thread is free, not on the next tick. */
+    private void pushVideo(Session session) {
+        if (stopping || session.destroy || !session.ownership.serverMayRun()) return;
+        var frame = session.media.takeFrame();
+        if (frame == null) return;
+        session.lastFrame = frame;
+        if (session.thumbDue) {
+            session.thumbDue = false;
+            broadcastThumbnail(session);
+        }
+        sendVideo(session, System.nanoTime());
+    }
+
+    private void sendVideo(Session session, long now) {
+        if (now + 3_000_000L < session.nextStream
                 || session.lastFrame == null
                 || session.videoWatchers.isEmpty()
                 || session.encodingVideo) return;
-        long period = 1_000_000_000L / Math.min(20, config.streamFps);
+        long period = 1_000_000_000L / Math.min(60, config.streamFps);
         session.nextStream = Math.max(session.nextStream, now - period) + period;
         List<UUID> targets = new ArrayList<>();
         for (var entry : session.videoWatchers.entrySet()) {
             if (session.ownership.clientMayRun(entry.getKey(), session.ownership.epoch())) continue;
             VideoWatcher watcher = entry.getValue();
-            if (watcher.lastSent - watcher.lastAcknowledged >= 4) {
+            if (watcher.lastSent - watcher.lastAcknowledged >= 20) {
                 watcher.needsKeyframe = true;
                 if (now - watcher.lastResync < TimeUnit.SECONDS.toNanos(1)) continue;
                 watcher.lastResync = now;
@@ -1901,14 +1925,12 @@ public final class InstanceManager implements AutoCloseable {
                                                 boolean video =
                                                         session.thumbDue
                                                                 || session.wantsVideo
-                                                                        && before >= nextVideo;
-                                                if (video)
-                                                    nextVideo =
-                                                            before
-                                                                    + 1_000_000_000L
-                                                                            / Math.min(
-                                                                                    20,
-                                                                                    config.streamFps);
+                                                                        && before + 3_000_000L >= nextVideo;
+                                                if (video) {
+                                                    long period = 1_000_000_000L / Math.min(60, config.streamFps);
+                                                    // Keep a steady cadence so timing jitter does not halve the rate.
+                                                    nextVideo = Math.max(nextVideo + period, before - period / 2);
+                                                }
                                                 var output =
                                                         process.advance(
                                                                 session.inputMasks,
@@ -1916,6 +1938,8 @@ public final class InstanceManager implements AutoCloseable {
                                                                 session.wantsAudio);
                                                 session.rumble = output.rumble();
                                                 session.media.offer(output, process.sampleRate());
+                                                if (output.frame() != null)
+                                                    server.execute(() -> pushVideo(session));
                                                 if (before >= nextSave
                                                         && (pendingSave == null
                                                                 || pendingSave.isDone())) {
