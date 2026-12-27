@@ -48,7 +48,33 @@ public final class InputControls {
         return read().held();
     }
 
+    // Same order as GLFW's gamepad buttons.
+    private static final String[] CONTROLIFY_BUTTONS = {
+        "south", "east", "west", "north", "left_shoulder", "right_shoulder", "back", "start",
+        "guide", "left_stick", "right_stick", "dpad_up", "dpad_right", "dpad_down", "dpad_left"
+    };
+
+    private static Sticks fromControlify(Map<String, Float> state) {
+        var held = new HashSet<Integer>();
+        for (int b = 0; b < CONTROLIFY_BUTTONS.length; b++)
+            if (state.getOrDefault(CONTROLIFY_BUTTONS[b], 0f) > 0.5f) held.add(PAD - b);
+        if (state.getOrDefault("left_trigger", 0f) > 0.5f) held.add(LEFT_TRIGGER);
+        if (state.getOrDefault("right_trigger", 0f) > 0.5f) held.add(RIGHT_TRIGGER);
+        return new Sticks(
+                held,
+                stick(state, "left_stick_right", "left_stick_left"),
+                stick(state, "left_stick_down", "left_stick_up"),
+                stick(state, "right_stick_right", "right_stick_left"),
+                stick(state, "right_stick_down", "right_stick_up"));
+    }
+
+    private static float stick(Map<String, Float> state, String positive, String negative) {
+        return state.getOrDefault(positive, 0f) - state.getOrDefault(negative, 0f);
+    }
+
     private static Sticks read() {
+        var controlify = ControlifyInput.state();
+        if (controlify != null) return fromControlify(controlify);
         var held = new HashSet<Integer>();
         try (MemoryStack stack = MemoryStack.stackPush()) {
             GLFWGamepadState pad = GLFWGamepadState.calloc(stack);
