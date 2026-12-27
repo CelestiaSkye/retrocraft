@@ -15,6 +15,7 @@ public final class PlayStationConsole extends DockedConsole {
                                     new String[] {"ps1", "psx", "playstation"},
                                     new String[] {"ps2", "playstation 2", "playstation2"})
                             .or(DiscoveryStrategy.extension("pbp", "minis"))
+                            .or(DiscoveryStrategy.extension("pcgame"))
                             .require(name -> !PspConsole.DISCOVERY.matches(name)),
                     BiosRequirement.NONE,
                     Components.BEETLE_PSX);

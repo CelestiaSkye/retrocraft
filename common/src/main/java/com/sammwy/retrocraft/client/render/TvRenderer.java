@@ -25,6 +25,7 @@ public final class TvRenderer implements ConsoleRenderer<TvBlockEntity> {
             int overlay) {
         var entry = ScreenTextures.get(tv.instance());
         if (entry == null) return;
+        drawOnDreamDisplay(tv, entry, matrices, vertices);
         TvBlock.Size size = tv.size();
         matrices.pushPose();
         matrices.translate(.5, 0, .5);
@@ -45,6 +46,39 @@ public final class TvRenderer implements ConsoleRenderer<TvBlockEntity> {
                 size.screenY0,
                 size.screenY1,
                 size.screenZ);
+        matrices.popPose();
+    }
+
+    /** Also shows the picture on a Dream Displays screen placed near the TV. */
+    private void drawOnDreamDisplay(
+            TvBlockEntity tv,
+            ScreenTextures.Entry entry,
+            PoseStack matrices,
+            MultiBufferSource vertices) {
+        var pos = tv.getBlockPos();
+        var area =
+                DreamDisplayLink.nearest(pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5);
+        if (area == null) return;
+        matrices.pushPose();
+        matrices.translate(area.x() - pos.getX(), area.y() - pos.getY(), area.z() - pos.getZ());
+        float rotation =
+                switch (area.facing()) {
+                    case "EAST" -> -90;
+                    case "SOUTH" -> 180;
+                    case "WEST" -> 90;
+                    default -> 0;
+                };
+        matrices.mulPose(Axis.YP.rotationDegrees(rotation));
+        // Units are sixteenths of a block; the last value puts the picture just proud of the wall.
+        DockedConsoleRenderer.drawScreen(
+                entry,
+                matrices,
+                vertices,
+                8 - area.width() * 8f,
+                8 + area.width() * 8f,
+                0,
+                area.height() * 16f,
+                -.4f);
         matrices.popPose();
     }
 
