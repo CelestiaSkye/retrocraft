@@ -133,6 +133,7 @@ public final class ClientConfig {
                                         || key == null
                                         || !(key == -1
                                                 || key >= -9 && key <= -2
+                                                || key >= -121 && key <= -100
                                                 || key >= 32 && key <= 348)
                                         || key == 256
                                         || key == 297)

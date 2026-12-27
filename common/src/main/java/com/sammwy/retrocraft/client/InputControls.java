@@ -1,5 +1,7 @@
 package com.sammwy.retrocraft.client;
 
+import java.util.*;
+
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWGamepadState;
 import org.lwjgl.system.MemoryStack;
@@ -13,86 +15,119 @@ import com.sammwy.retrocraft.cores.worker.PadInput;
 import net.minecraft.client.Minecraft;
 
 public final class InputControls {
+    // Controller bindings are stored as negative codes, well below the mouse button codes.
+    private static final int PAD = -100, LEFT_TRIGGER = -120, RIGHT_TRIGGER = -121;
+    private static final String[] NAMES = {
+        "Pad A", "Pad B", "Pad X", "Pad Y", "LB", "RB", "Back", "Start", "Guide",
+        "L Stick", "R Stick", "D-pad \u2191", "D-pad \u2192", "D-pad \u2193", "D-pad \u2190"
+    };
+
+    private record Sticks(Set<Integer> held, float lx, float ly, float rx, float ry) {}
+
     public static PadInput sample(Minecraft client) {
         if (!client.isWindowActive()
                 || !(client.screen instanceof ConsoleScreen screen)
                 || !screen.acceptingInput()) return PadInput.IDLE;
         var profile = ControllerProfile.of(screen.consoleId());
         long window = com.sammwy.retrocraft.compat.ClientInput.window(client.getWindow());
+        var bindings = ClientPreferences.get().controls(profile.id());
+        Sticks pad = read();
         PadInput keys =
                 profile.sample(
-                        ClientPreferences.get().controls(profile.id()),
-                        key ->
-                                key >= 0
-                                        ? com.sammwy.retrocraft.compat.ClientInput.keyDown(key)
-                                        : GLFW.glfwGetMouseButton(window, -key - 2)
-                                                == GLFW.GLFW_PRESS);
-        return screen.withTouch(withGamepad(profile, keys));
+                        bindings,
+                        key -> {
+                            if (key <= PAD) return pad.held().contains(key);
+                            if (key >= 0) return com.sammwy.retrocraft.compat.ClientInput.keyDown(key);
+                            return GLFW.glfwGetMouseButton(window, -key - 2) == GLFW.GLFW_PRESS;
+                        });
+        return screen.withTouch(merge(profile, bindings, keys, pad));
     }
 
-    private static PadInput withGamepad(ControllerProfile profile, PadInput keys) {
+    /** Controller buttons and triggers currently held, as binding codes. */
+    public static Set<Integer> gamepadHeld() {
+        return read().held();
+    }
+
+    private static Sticks read() {
+        var held = new HashSet<Integer>();
         try (MemoryStack stack = MemoryStack.stackPush()) {
             GLFWGamepadState pad = GLFWGamepadState.calloc(stack);
             for (int id = GLFW.GLFW_JOYSTICK_1; id <= GLFW.GLFW_JOYSTICK_LAST; id++) {
-                if (GLFW.glfwJoystickIsGamepad(id) && GLFW.glfwGetGamepadState(id, pad))
-                    return merge(profile, keys, pad);
+                if (!GLFW.glfwJoystickIsGamepad(id) || !GLFW.glfwGetGamepadState(id, pad)) continue;
+                for (int b = 0; b < NAMES.length; b++)
+                    if (pad.buttons(b) == GLFW.GLFW_PRESS) held.add(PAD - b);
+                if (pad.axes(GLFW.GLFW_GAMEPAD_AXIS_LEFT_TRIGGER) > 0f) held.add(LEFT_TRIGGER);
+                if (pad.axes(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER) > 0f) held.add(RIGHT_TRIGGER);
+                return new Sticks(
+                        held,
+                        pad.axes(GLFW.GLFW_GAMEPAD_AXIS_LEFT_X),
+                        pad.axes(GLFW.GLFW_GAMEPAD_AXIS_LEFT_Y),
+                        pad.axes(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_X),
+                        pad.axes(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_Y));
             }
         }
-        return keys;
+        return new Sticks(held, 0f, 0f, 0f, 0f);
     }
 
-    private static PadInput merge(ControllerProfile profile, PadInput keys, GLFWGamepadState pad) {
+    private static int defaultPad(ControllerProfile profile, Action action) {
+        return switch (action) {
+            case B -> PAD - GLFW.GLFW_GAMEPAD_BUTTON_A;
+            case A -> PAD - GLFW.GLFW_GAMEPAD_BUTTON_B;
+            case Y -> PAD - GLFW.GLFW_GAMEPAD_BUTTON_X;
+            case X -> PAD - GLFW.GLFW_GAMEPAD_BUTTON_Y;
+            case L -> PAD - GLFW.GLFW_GAMEPAD_BUTTON_LEFT_BUMPER;
+            case R -> PAD - GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER;
+            case L2 -> LEFT_TRIGGER;
+            case R2 -> RIGHT_TRIGGER;
+            case SELECT -> PAD - GLFW.GLFW_GAMEPAD_BUTTON_BACK;
+            case START -> PAD - GLFW.GLFW_GAMEPAD_BUTTON_START;
+            case L3 -> PAD - GLFW.GLFW_GAMEPAD_BUTTON_LEFT_THUMB;
+            case R3 -> PAD - GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_THUMB;
+            case UP -> PAD - GLFW.GLFW_GAMEPAD_BUTTON_DPAD_UP;
+            case DOWN -> PAD - GLFW.GLFW_GAMEPAD_BUTTON_DPAD_DOWN;
+            case LEFT -> PAD - GLFW.GLFW_GAMEPAD_BUTTON_DPAD_LEFT;
+            case RIGHT -> PAD - GLFW.GLFW_GAMEPAD_BUTTON_DPAD_RIGHT;
+            default -> 0;
+        };
+    }
+
+    private static PadInput merge(
+            ControllerProfile profile, Map<String, Integer> bindings, PadInput keys, Sticks pad) {
         var actions = profile.actions();
+        var claimed = new HashSet<Integer>();
+        for (Action action : actions) claimed.add(profile.key(bindings, action));
         int buttons = keys.buttons();
-
-        // Face buttons are matched by position: bottom, right, left, top.
-        buttons |= press(actions, Action.B, pad, GLFW.GLFW_GAMEPAD_BUTTON_A);
-        buttons |= press(actions, Action.A, pad, GLFW.GLFW_GAMEPAD_BUTTON_B);
-        buttons |= press(actions, Action.Y, pad, GLFW.GLFW_GAMEPAD_BUTTON_X);
-        buttons |= press(actions, Action.X, pad, GLFW.GLFW_GAMEPAD_BUTTON_Y);
-        buttons |= press(actions, Action.L, pad, GLFW.GLFW_GAMEPAD_BUTTON_LEFT_BUMPER);
-        buttons |= press(actions, Action.R, pad, GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER);
-        buttons |= press(actions, Action.SELECT, pad, GLFW.GLFW_GAMEPAD_BUTTON_BACK);
-        buttons |= press(actions, Action.START, pad, GLFW.GLFW_GAMEPAD_BUTTON_START);
-        buttons |= press(actions, Action.L3, pad, GLFW.GLFW_GAMEPAD_BUTTON_LEFT_THUMB);
-        buttons |= press(actions, Action.R3, pad, GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_THUMB);
-        buttons |= press(actions, Action.UP, pad, GLFW.GLFW_GAMEPAD_BUTTON_DPAD_UP);
-        buttons |= press(actions, Action.DOWN, pad, GLFW.GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
-        buttons |= press(actions, Action.LEFT, pad, GLFW.GLFW_GAMEPAD_BUTTON_DPAD_LEFT);
-        buttons |= press(actions, Action.RIGHT, pad, GLFW.GLFW_GAMEPAD_BUTTON_DPAD_RIGHT);
-
-        // Triggers become L2/R2, or L/R on consoles without them.
-        if (pad.axes(GLFW.GLFW_GAMEPAD_AXIS_LEFT_TRIGGER) > 0f)
-            buttons |= actions.contains(Action.L2) ? Action.L2.mask() : mask(actions, Action.L);
-        if (pad.axes(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER) > 0f)
-            buttons |= actions.contains(Action.R2) ? Action.R2.mask() : mask(actions, Action.R);
-
-        float x = pad.axes(GLFW.GLFW_GAMEPAD_AXIS_LEFT_X);
-        float y = pad.axes(GLFW.GLFW_GAMEPAD_AXIS_LEFT_Y);
+        // Default controller layout, skipping anything the player has rebound.
+        for (Action action : actions) {
+            int code = defaultPad(profile, action);
+            if (code != 0
+                    && profile.key(bindings, action) > PAD
+                    && !claimed.contains(code)
+                    && pad.held().contains(code)) buttons |= action.mask();
+        }
+        // Triggers act as L and R on consoles without L2 and R2.
+        if (!actions.contains(Action.L2)
+                && actions.contains(Action.L)
+                && !claimed.contains(LEFT_TRIGGER)
+                && pad.held().contains(LEFT_TRIGGER)) buttons |= Action.L.mask();
+        if (!actions.contains(Action.R2)
+                && actions.contains(Action.R)
+                && !claimed.contains(RIGHT_TRIGGER)
+                && pad.held().contains(RIGHT_TRIGGER)) buttons |= Action.R.mask();
         // On consoles with no analog stick, the left stick works as the D-pad.
         if (profile.sticks() == 0) {
-            if (y < -0.5f) buttons |= mask(actions, Action.UP);
-            if (y > 0.5f) buttons |= mask(actions, Action.DOWN);
-            if (x < -0.5f) buttons |= mask(actions, Action.LEFT);
-            if (x > 0.5f) buttons |= mask(actions, Action.RIGHT);
+            if (pad.ly() < -0.5f) buttons |= Action.UP.mask();
+            if (pad.ly() > 0.5f) buttons |= Action.DOWN.mask();
+            if (pad.lx() < -0.5f) buttons |= Action.LEFT.mask();
+            if (pad.lx() > 0.5f) buttons |= Action.RIGHT.mask();
         }
-
         boolean left = profile.sticks() > 0, right = profile.sticks() > 1;
         return new PadInput(
                 buttons,
-                axis(keys.leftX(), x, left),
-                axis(keys.leftY(), y, left),
-                axis(keys.rightX(), pad.axes(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_X), right),
-                axis(keys.rightY(), pad.axes(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_Y), right));
-    }
-
-    private static int mask(java.util.List<Action> actions, Action action) {
-        return actions.contains(action) ? action.mask() : 0;
-    }
-
-    private static int press(
-            java.util.List<Action> actions, Action action, GLFWGamepadState pad, int button) {
-        return pad.buttons(button) == GLFW.GLFW_PRESS ? mask(actions, action) : 0;
+                axis(keys.leftX(), pad.lx(), left),
+                axis(keys.leftY(), pad.ly(), left),
+                axis(keys.rightX(), pad.rx(), right),
+                axis(keys.rightY(), pad.ry(), right));
     }
 
     private static short axis(short keyboard, float stick, boolean enabled) {
@@ -101,14 +136,17 @@ public final class InputControls {
     }
 
     public static String keyName(int key) {
-        if (key == -1) return "—";
+        if (key == -1) return "\u2014";
+        if (key == LEFT_TRIGGER) return "LT";
+        if (key == RIGHT_TRIGGER) return "RT";
+        if (key <= PAD && PAD - key < NAMES.length) return NAMES[PAD - key];
         if (key <= -2)
             return InputConstants.Type.MOUSE.getOrCreate(-key - 2).getDisplayName().getString();
         return switch (key) {
-            case GLFW.GLFW_KEY_UP -> "↑";
-            case GLFW.GLFW_KEY_DOWN -> "↓";
-            case GLFW.GLFW_KEY_LEFT -> "←";
-            case GLFW.GLFW_KEY_RIGHT -> "→";
+            case GLFW.GLFW_KEY_UP -> "\u2191";
+            case GLFW.GLFW_KEY_DOWN -> "\u2193";
+            case GLFW.GLFW_KEY_LEFT -> "\u2190";
+            case GLFW.GLFW_KEY_RIGHT -> "\u2192";
             case GLFW.GLFW_KEY_LEFT_SHIFT -> "L Shift";
             case GLFW.GLFW_KEY_RIGHT_SHIFT -> "R Shift";
             case GLFW.GLFW_KEY_LEFT_CONTROL -> "L Ctrl";

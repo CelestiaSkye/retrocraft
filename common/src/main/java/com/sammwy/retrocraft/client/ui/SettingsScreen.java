@@ -463,6 +463,7 @@ public final class SettingsScreen extends AnimatedScreen {
     @Override
     public void tick() {
         if (backend instanceof SettingsBackend.Remote remote) remote.tick();
+        if (category == CONTROLS && controlsPane.pollGamepad()) refreshFooter();
         if (state == State.CONNECTING && System.nanoTime() - requestedAt > 5_000_000_000L) {
             state = State.DENIED;
             denyReason = SettingsClient.supported() ? "timeout" : "not_installed";

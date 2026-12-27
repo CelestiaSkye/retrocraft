@@ -54,6 +54,28 @@ final class ControlsPane {
         }
     }
 
+    private Set<Integer> padBefore;
+
+    /** While recording, binds the next controller button that is newly pressed. */
+    boolean pollGamepad() {
+        if (!recording()) {
+            padBefore = null;
+            return false;
+        }
+        Set<Integer> now = InputControls.gamepadHeld();
+        if (padBefore != null) {
+            for (int code : now) {
+                if (!padBefore.contains(code)) {
+                    assign(code);
+                    padBefore = null;
+                    return true;
+                }
+            }
+        }
+        padBefore = now;
+        return false;
+    }
+
     boolean recording() {
         return active && recording != null;
     }
