@@ -42,7 +42,9 @@ afterEvaluate {
                     if (oldName != newName) line = line.replaceAll("\\b${java.util.regex.Pattern.quote(oldName)}\\b", newName)
                 }
                 line = rename(line, profile.tokens)
-                profile.literals.each { before, after -> line = line.replace(before, after) }
+                if (!line.startsWith('import ')) {
+                    profile.literals.each { before, after -> line = line.replace(before, after) }
+                }
                 line
             }
             profile.scoped.each { pattern, tokens ->
