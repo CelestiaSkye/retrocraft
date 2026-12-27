@@ -53,6 +53,7 @@ public final class RetrocraftClient {
     private boolean catalogDirty;
 
     public void initialize() {
+        ControlifyCompat.register();
         ClientPreferences.load();
         DefaultConsoleHuds.register();
         DownloadHud.register();
