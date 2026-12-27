@@ -1927,9 +1927,9 @@ public final class InstanceManager implements AutoCloseable {
                                                                 || session.wantsVideo
                                                                         && before + 3_000_000L >= nextVideo;
                                                 if (video) {
-                                                    long period = 1_000_000_000L / Math.min(60, config.streamFps);
+                                                    long videoPeriod = 1_000_000_000L / Math.min(60, config.streamFps);
                                                     // Keep a steady cadence so timing jitter does not halve the rate.
-                                                    nextVideo = Math.max(nextVideo + period, before - period / 2);
+                                                    nextVideo = Math.max(nextVideo + videoPeriod, before - videoPeriod / 2);
                                                 }
                                                 var output =
                                                         process.advance(
