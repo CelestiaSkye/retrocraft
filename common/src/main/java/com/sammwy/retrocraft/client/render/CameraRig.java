@@ -96,6 +96,13 @@ public final class CameraRig {
         float x0, x1, y0, y1, z;
         Direction facing;
         float tilt = 0;
+        var display =
+                state.getBlock() instanceof TvBlock
+                        ? DreamDisplayLink.nearest(
+                                screen.getX() + .5, screen.getY() + .5, screen.getZ() + .5)
+                        : null;
+        // A linked Dream Display is framed instead of the TV.
+        if (display != null) return frame(client, display);
         if (state.getBlock() instanceof TvBlock tv) {
             TvBlock.Size size = tv.size;
             facing = state.getValue(TvBlock.FACING);
@@ -134,6 +141,23 @@ public final class CameraRig {
                                 * 1.15
                                 / eased);
         return new Target(centre.add(normal.scale(distance)), facing.getOpposite().toYRot(), tilt);
+    }
+
+    private static Target frame(Minecraft client, DreamDisplayLink.Area area) {
+        Direction facing = Direction.valueOf(area.facing());
+        Vec3 normal = new Vec3(facing.getStepX(), 0, facing.getStepZ());
+        Vec3 centre =
+                new Vec3(area.x(), area.y() + area.height() / 2.0, area.z())
+                        .add(normal.scale(.5));
+        double fov = Math.toRadians(client.options.fov().get()),
+                aspect = (double) client.getWindow().getWidth() / client.getWindow().getHeight();
+        double distance =
+                Math.max(
+                        area.height() / (2 * Math.tan(fov / 2)),
+                        area.width() / (2 * Math.tan(fov / 2) * aspect))
+                        * 1.15
+                        / eased;
+        return new Target(centre.add(normal.scale(distance)), facing.getOpposite().toYRot(), 0);
     }
 
     private CameraRig() {}

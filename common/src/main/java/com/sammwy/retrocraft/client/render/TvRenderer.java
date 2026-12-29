@@ -78,7 +78,7 @@ public final class TvRenderer implements ConsoleRenderer<TvBlockEntity> {
                 8 + area.width() * 8f,
                 0,
                 area.height() * 16f,
-                -.4f);
+                -1.2f);
         matrices.popPose();
     }
 
