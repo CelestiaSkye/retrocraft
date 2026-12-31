@@ -26,6 +26,18 @@ class CoreManagerTest {
                 KnownCores.uri("fceumm", KnownCores.Platform.current()).getHost());
     }
 
+
+    @Test
+    void suyuUsesPinnedWindowsReleaseAndRejectsUnsupportedPlatforms() {
+        var windows = new KnownCores.Platform("windows", "x86_64");
+        assertEquals("suyu_libretro.dll", KnownCores.filename("suyu", windows));
+        assertEquals(
+                "github.com", KnownCores.uri("suyu", windows).getHost());
+        assertTrue(KnownCores.uri("suyu", windows).getPath().endsWith("suyu-libretro-windows-x86_64.zip"));
+        assertThrows(IllegalArgumentException.class,
+                () -> KnownCores.uri("suyu", new KnownCores.Platform("linux", "x86_64")));
+    }
+
     @Test
     void samePlatformMustMatchExactBuildAndCrossPlatformMustMatchNativeVersion() {
         var one = new CoreIdentity("fceumm", "FCEUmm", "v1", "linux-x86_64", "a");

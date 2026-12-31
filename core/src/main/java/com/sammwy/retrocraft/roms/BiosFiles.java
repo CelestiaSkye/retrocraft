@@ -57,7 +57,7 @@ public final class BiosFiles {
                     "uni-bios_1_0.rom");
 
     public static String directory(String coreId) {
-        return coreId.equals("pcsx2") ? "pcsx2/bios" : coreId;
+        return coreId.equals("pcsx2") ? "pcsx2/bios" : coreId.equals("cemu") ? "Cemu" : coreId;
     }
 
     /** Accept older UI requests as well as the canonical paths sent by current clients. */

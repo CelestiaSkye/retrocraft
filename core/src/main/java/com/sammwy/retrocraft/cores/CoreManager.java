@@ -112,6 +112,10 @@ public final class CoreManager {
                         .GET()
                         .build();
         Path temporary = Files.createTempFile(target.getParent(), "download-", ".tmp");
+        // Cemu bundles a substantially larger emulator than the lightweight libretro cores.
+        long maxCoreBytes = Set.of("cemu", "vita3k", "rpcs3").contains(id)
+                ? 512L * 1024 * 1024
+                : 64L * 1024 * 1024;
         var progress = downloads.begin("Core", id, -1);
         try (HttpClient client =
                 HttpClient.newBuilder()
@@ -134,14 +138,14 @@ public final class CoreManager {
                     // The ZIP is small for this pool; bounding before extraction also limits zip
                     // bombs.
                     long total = response.headers().firstValueAsLong("Content-Length").orElse(-1);
-                    if (total > 64 * 1024 * 1024)
+                    if (total > maxCoreBytes)
                         throw new IOException("Core download exceeds limit");
                     var buffer = new ByteArrayOutputStream();
                     byte[] block = new byte[32 * 1024];
                     progress.update(0, total);
                     int read;
                     while ((read = body.read(block)) != -1) {
-                        if ((long) buffer.size() + read > 64 * 1024 * 1024)
+                        if ((long) buffer.size() + read > maxCoreBytes)
                             throw new IOException("Core download exceeds limit");
                         buffer.write(block, 0, read);
                         progress.update(buffer.size(), total);
@@ -157,8 +161,8 @@ public final class CoreManager {
                         while ((entry = zip.getNextEntry()) != null) {
                             if (!entry.getName().equals(target.getFileName().toString())
                                     || entry.isDirectory()) continue;
-                            byte[] binary = zip.readNBytes(64 * 1024 * 1024 + 1);
-                            if (binary.length < 1 || binary.length > 64 * 1024 * 1024)
+                            byte[] binary = zip.readNBytes((int) maxCoreBytes + 1);
+                            if (binary.length < 1 || binary.length > maxCoreBytes)
                                 throw new IOException("Invalid native core size");
                             Files.write(temporary, binary);
                             found = true;

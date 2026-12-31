@@ -164,7 +164,47 @@ public final class KnownCores {
                                     "Wii & GameCube",
                                     true,
                                     false,
-                                    false)));
+                                    false)),
+                    Map.entry(
+                            "cemu",
+                            new Core(
+                                    "cemu",
+                                    "cemu",
+                                    false,
+                                    "Nintendo Wii U (Cemu)",
+                                    true,
+                                    false,
+                                    true)),
+                    Map.entry(
+                            "vita3k",
+                            new Core(
+                                    "vita3k",
+                                    "vita3k",
+                                    false,
+                                    "PlayStation Vita (Vita3K)",
+                                    true,
+                                    false,
+                                    true)),
+                    Map.entry(
+                            "rpcs3",
+                            new Core(
+                                    "rpcs3",
+                                    "rpcs3",
+                                    false,
+                                    "PlayStation 3 (RPCS3)",
+                                    true,
+                                    false,
+                                    true)),
+                    Map.entry(
+                            "suyu",
+                            new Core(
+                                    "suyu",
+                                    "suyu",
+                                    false,
+                                    "Nintendo Switch (Suyu)",
+                                    true,
+                                    false,
+                                    true)));
 
     /** Ordered list for the core library UI. */
     public static List<Core> all() {
@@ -192,6 +232,11 @@ public final class KnownCores {
     }
 
     public static URI uri(String id, Platform platform) {
+        if (id.equals("suyu")) {
+            if (!platform.os.equals("windows") || !platform.arch.equals("x86_64"))
+                throw new IllegalArgumentException("Suyu Libretro is currently packaged only for Windows x86-64");
+            return URI.create("https://github.com/suyu-emu/suyu-main/releases/download/v14.1.0/suyu-libretro-windows-x86_64.zip");
+        }
         return URI.create(
                 "https://buildbot.libretro.com/nightly/"
                         + platform.upstreamPath()
