@@ -344,7 +344,9 @@ public final class WorkerMain {
                                         case "parallel-n64-aspectratiohint" -> "normal";
                                         case "parallel-n64-screensize" -> "640x480";
                                         case "pcsx2_renderer" -> "Software (SW)";
-                                        case "ppsspp_backend" -> "opengl";
+                                        case "ppsspp_backend", "cemu_gpu_api" -> "OpenGL";
+                                        case "cemu_number_of_screen_layouts" -> "1";
+                                        case "cemu_screen_layout1" -> "Default Screen";
                                         case "ppsspp_internal_resolution" -> "480x272";
                                         case "ppsspp_cropto16x9" -> "disabled";
                                         case "ppsspp_software_rendering", "ppsspp_cache_iso" ->
