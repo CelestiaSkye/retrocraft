@@ -20,6 +20,17 @@ public interface BiosRequirement {
                     BiosFiles.ensureArcadeBios(RetrocraftConfig.biosDir(core), game.materialize());
             };
 
+    /** Every named firmware file must exist in a subdirectory of the libretro system directory. */
+    static BiosRequirement filesInSystemDirectory(
+            String label, String subdirectory, String... filenames) {
+        return (core, game) -> {
+            Path directory = RetrocraftConfig.systemDir(core).resolve(subdirectory);
+            for (String filename : filenames)
+                if (!Files.isRegularFile(directory.resolve(filename)))
+                    throw new BiosFiles.MissingException(label + " missing", core, null, label);
+        };
+    }
+
     /** At least one firmware image with this extension, e.g. a PS2 BIOS dump. */
     static BiosRequirement anyFile(String label, String extension) {
         String suffix = extension.toLowerCase(Locale.ROOT);

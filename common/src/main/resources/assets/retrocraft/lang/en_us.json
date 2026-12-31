@@ -299,5 +299,14 @@
   "screen.retrocraft.link.connected_hint": "Open the link, trade or multiplayer mode in your games to play together.",
   "screen.retrocraft.link.declined_hint": "The other player declined. You can keep playing or invite someone else.",
   "screen.retrocraft.link.expired_hint": "There was no response, or the other Game Boy is no longer nearby.",
-  "screen.retrocraft.link.unavailable_hint": "This player is no longer available. Refresh the player list and try again."
+  "screen.retrocraft.link.unavailable_hint": "This player is no longer available. Refresh the player list and try again.",
+  "block.retrocraft.ps3": "PlayStation 3 Console",
+  "block.retrocraft.switch": "Nintendo Switch Console",
+  "console.retrocraft.switch": "Nintendo Switch Console",
+  "item.retrocraft.switch_card": "Nintendo Switch Game Card",
+  "console.retrocraft.ps3": "PlayStation 3 Console",
+  "item.retrocraft.ps3_disc": "PlayStation 3 Disc",
+  "console.retrocraft.vita": "PlayStation Vita",
+  "item.retrocraft.vita": "PlayStation Vita",
+  "item.retrocraft.vita_card": "PlayStation Vita Game Card"
 }

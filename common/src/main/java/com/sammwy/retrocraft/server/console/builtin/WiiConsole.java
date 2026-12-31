@@ -13,9 +13,15 @@ public final class WiiConsole extends DockedConsole {
                     DiscoveryStrategy.extension("iso", "chd", "img")
                             .inDir("wii")
                             .or(DiscoveryStrategy.extension("wbfs", "rvz", "wad", "dol", "elf"))
+                            // Wii U titles are listed in the existing Wii library. Keep ISO
+                            // files in a named folder to avoid confusing Wii and Wii U discs.
+                            .or(DiscoveryStrategy.extension("iso", "wud", "wux", "wua", "rpx", "tmd")
+                                    .inDir("wiiu", "wii u"))
+                            .or(DiscoveryStrategy.extension("wud", "wux", "wua", "rpx", "tmd"))
                             .require(name -> !PspConsole.DISCOVERY.matches(name)),
                     BiosRequirement.NONE,
-                    Components.DOLPHIN);
+                    Components.DOLPHIN,
+                    "cemu");
 
     public WiiConsole() {
         super(

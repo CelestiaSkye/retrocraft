@@ -1700,6 +1700,7 @@ public final class InstanceManager implements AutoCloseable {
     private boolean nativeFileSaves(Session session) {
         String core = coreId(session.game);
         return core.equals("ppsspp")
+                || core.equals("cemu")
                 || core.equals(Components.BEETLE_PSX)
                         && "enabled"
                                 .equals(

@@ -72,6 +72,28 @@ class RomDiscoveryTest {
     }
 
     @Test
+    void vitaAndPs3FormatsAreDiscoveredOnlyInTheirPlatformFoldersWhenAmbiguous() throws Exception {
+        Map<String, String> expected = Map.of(
+                "Vita/game.vpk", "vita",
+                "Vita/game.zip", "vita",
+                "PS3/disc.iso", "ps3",
+                "PS3/install.pkg", "ps3",
+                "PS3/PS3_DISC.SFB", "ps3",
+                "PS3/PARAM.SFO", "ps3");
+        for (String file : expected.keySet()) {
+            Path path = root.resolve(file);
+            Files.createDirectories(path.getParent());
+            Files.write(path, new byte[] {1, 2, 3});
+        }
+        Files.write(root.resolve("ambiguous.iso"), new byte[] {4});
+        Files.write(root.resolve("ambiguous.bin"), new byte[] {5});
+        var games = new RomScanner(RomFormats.ALL, 1024).scan(root, failWarning());
+        assertEquals(expected.size(), games.size());
+        for (var game : games)
+            assertEquals(expected.get(game.source().file()), game.cartridge());
+    }
+
+    @Test
     void extensionsAreCaseInsensitiveAndDoNotValidateHeaders() throws Exception {
         Files.write(root.resolve("game.NeSv2"), new byte[] {8, 15, 1});
         var games = new RomScanner(RomFormats.ALL, 1024).scan(root, failWarning());

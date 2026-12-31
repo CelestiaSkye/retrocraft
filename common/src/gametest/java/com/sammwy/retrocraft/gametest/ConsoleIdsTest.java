@@ -22,6 +22,9 @@ public class ConsoleIdsTest implements GameTestPlatform {
                         "3ds", "3ds_card",
                         "psp", "psp_umd",
                         "ps2", "ps2_disc",
+                        "ps3", "ps3_disc",
+                        "vita", "vita_card",
+                        "switch", "switch_card",
                         "gamecube", "gamecube_disc",
                         "arcade", "arcade_board");
         media.forEach(
@@ -39,6 +42,9 @@ public class ConsoleIdsTest implements GameTestPlatform {
                         "gba", ConsoleType.HANDHELD,
                         "gba_sp", ConsoleType.HANDHELD,
                         "ps2", ConsoleType.DOCKED,
+                        "ps3", ConsoleType.DOCKED,
+                        "vita", ConsoleType.HANDHELD,
+                        "switch", ConsoleType.DOCKED,
                         "wii", ConsoleType.DOCKED,
                         "arcade", ConsoleType.ARCADE,
                         "arcade_cabinet", ConsoleType.ARCADE);
@@ -49,6 +55,18 @@ public class ConsoleIdsTest implements GameTestPlatform {
                             console != null && console.type() == type,
                             id + " is a " + type + " console");
                 });
+        var wiiSystem = com.sammwy.retrocraft.server.console.builtin.WiiConsole.SYSTEM;
+        context.assertTrue(
+                wiiSystem.cores().contains("cemu"),
+                "the existing Wii library can select the Cemu core");
+        context.assertTrue(
+                wiiSystem.discovery().matches("zelda.wua")
+                        && wiiSystem.discovery().matches("wiiu/game.rpx")
+                        && wiiSystem.discovery().matches("wiiu/disc.iso"),
+                "Wii U images are discovered by the existing Wii library");
+        context.assertTrue(
+                !wiiSystem.discovery().matches("other/game.iso"),
+                "Wii U ISO images stay scoped to a Wii U folder");
         for (var console : ConsoleRegistry.consoles()) {
             String path = console.id().getPath();
             context.assertTrue(

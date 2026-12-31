@@ -154,7 +154,7 @@ public record ControllerProfile(
                         .select("Coin");
         pad(gba, "gba", "gba_sp");
         pad(sega, "megadrive", "genesis");
-        pad(playStation, "ps1", "ps2");
+        pad(playStation, "ps1", "ps2", "ps3", "vita");
         pad(arcade, "arcade", "arcade_tetris", "arcade_space_invaders", "arcade_cabinet");
         pad(new Pad(concat(FOUR, SHOULDERS), FaceLayout.DIAMOND), "snes");
         pad(

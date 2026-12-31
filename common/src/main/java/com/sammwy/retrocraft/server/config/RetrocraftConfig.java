@@ -114,7 +114,14 @@ public final class RetrocraftConfig {
     }
 
     public static Path systemDir(String coreId) {
-        return coreId.equals("pcsx2") ? root().resolve("bios") : biosDir(coreId);
+        // Cemu looks for system/Cemu/keys.txt, while its upload target is bios/Cemu.
+        return coreId.equals("pcsx2")
+                        || coreId.equals("cemu")
+                        || coreId.equals("vita3k")
+                        || coreId.equals("rpcs3")
+                        || coreId.equals("suyu")
+                ? root().resolve("bios")
+                : biosDir(coreId);
     }
 
     public String coreId(String cartridge) {
