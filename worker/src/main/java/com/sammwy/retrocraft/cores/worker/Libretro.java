@@ -57,11 +57,13 @@ public interface Libretro extends Library {
     }
 
     @Structure.FieldOrder({"path", "data", "size", "meta"})
-    class GameInfo extends Structure {
-        public String path;
+    class GameInfo extends Structure implements Structure.ByReference {
+        // Keep these as explicit native pointers. Some newer cores retain or inspect the
+        // structure during retro_load_game, so avoid JNA's temporary String marshalling.
+        public Pointer path;
         public Pointer data;
         public SizeT size = new SizeT();
-        public String meta;
+        public Pointer meta;
     }
 
     @Structure.FieldOrder({"baseWidth", "baseHeight", "maxWidth", "maxHeight", "aspectRatio"})

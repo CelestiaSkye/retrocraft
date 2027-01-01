@@ -151,8 +151,12 @@ public final class WorkerMain {
             core.retro_get_system_info(system);
             if (arcade && biosDir != null && Files.isDirectory(biosDir) && rom.getParent() != null)
                 stageArcadeBios(rom.getParent());
+            // Keep every pointer in retro_game_info backed by native memory for the entire
+            // game session. This is especially important for newer cores with stricter native
+            // loading paths; Java String fields otherwise rely on JNA call-time marshalling.
+            Memory gamePath = cString(rom.toAbsolutePath().toString());
             Libretro.GameInfo game = new Libretro.GameInfo();
-            game.path = rom.toAbsolutePath().toString();
+            game.path = gamePath;
             if (system.needFullpath == 0) {
                 byte[] bytes = Files.readAllBytes(rom);
                 content = new Memory(bytes.length);
@@ -160,6 +164,14 @@ public final class WorkerMain {
                 game.data = content;
                 game.size = new Libretro.SizeT(bytes.length);
             }
+            game.meta = null;
+            game.write();
+            System.err.println(
+                    "[worker] Loading content: needFullpath="
+                            + (system.needFullpath != 0)
+                            + ", path=" + rom.toAbsolutePath()
+                            + ", size=" + game.size.longValue()
+                            + ", gameInfoSize=" + game.size());
             if (core.retro_load_game(game) == 0) throw new IOException("Core rejected ROM");
             loaded = true;
             gameLoaded = true;
