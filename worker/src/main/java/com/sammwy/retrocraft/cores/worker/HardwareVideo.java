@@ -264,12 +264,26 @@ final class HardwareVideo implements AutoCloseable {
         int w = Math.max(1, (int) (width * scale)), h = Math.max(1, (int) (height * scale));
         byte[] rgb = new byte[w * h * 3];
         for (int y = 0; y < h; y++) {
-            int sy = y * height / h;
-            if (request.bottomLeftOrigin != 0) sy = height - sy - 1;
+            int y0 = (int) ((long) y * height / h);
+            int y1 = Math.max(y0 + 1, (int) ((long) (y + 1) * height / h));
             for (int x = 0; x < w; x++) {
-                int source = (sy * width + x * width / w) * 4;
+                int x0 = (int) ((long) x * width / w);
+                int x1 = Math.max(x0 + 1, (int) ((long) (x + 1) * width / w));
+                long red = 0, green = 0, blue = 0;
+                int count = (y1 - y0) * (x1 - x0);
+                for (int sy = y0; sy < y1; sy++) {
+                    int sourceY = request.bottomLeftOrigin != 0 ? height - sy - 1 : sy;
+                    for (int sx = x0; sx < x1; sx++) {
+                        int source = (sourceY * width + sx) * 4;
+                        red += pixels.get(source) & 255;
+                        green += pixels.get(source + 1) & 255;
+                        blue += pixels.get(source + 2) & 255;
+                    }
+                }
                 int target = (y * w + x) * 3;
-                for (int c = 0; c < 3; c++) rgb[target + c] = pixels.get(source + c);
+                rgb[target] = (byte) (red / count);
+                rgb[target + 1] = (byte) (green / count);
+                rgb[target + 2] = (byte) (blue / count);
             }
         }
         return new FrameCodec.Frame(w, h, rgb);

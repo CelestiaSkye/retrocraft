@@ -80,7 +80,7 @@ class FrameCodecTest {
                         new FrameCodec.Decoder()
                                 .decode(new FrameCodec.Encoded(1, -1, true, new byte[] {1, 2, 3})));
         assertThrows(
-                IllegalArgumentException.class, () -> new FrameCodec.Frame(513, 240, new byte[0]));
+                IllegalArgumentException.class, () -> new FrameCodec.Frame(1281, 720, new byte[0]));
         assertThrows(IllegalArgumentException.class, () -> new FrameCodec.Frame(0, 0, new byte[0]));
     }
 
@@ -131,4 +131,15 @@ class FrameCodecTest {
         assertEquals(-1, decoder.sequence());
         assertNotNull(decoder.decode(encoded));
     }
+    @Test
+    void supports720pFrames() throws Exception {
+        byte[] pixels = new byte[1280 * 720 * 3];
+        new Random(7).nextBytes(pixels);
+        var encoder = new FrameCodec.Encoder();
+        var decoder = new FrameCodec.Decoder();
+        var encoded = encoder.encode(new FrameCodec.Frame(1280, 720, pixels), false);
+        assertNotNull(decoder.decode(encoded));
+        assertArrayEquals(pixels, decoder.decode(encoder.encode(new FrameCodec.Frame(1280, 720, pixels), true)).rgb());
+    }
+
 }

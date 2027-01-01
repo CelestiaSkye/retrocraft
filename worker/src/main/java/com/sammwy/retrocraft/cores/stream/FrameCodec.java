@@ -9,8 +9,9 @@ import java.util.zip.Inflater;
 
 /** RGB888, 8x8 changed tiles, zlib. A delta always names its exact predecessor. */
 public final class FrameCodec {
-    public static final int MAX_WIDTH = 512, MAX_HEIGHT = 480;
-    public static final int MAX_PACKET = 900_000;
+    public static final int MAX_WIDTH = 1280, MAX_HEIGHT = 720;
+    // A 720p RGB keyframe is 2,764,800 bytes before compression. Leave headroom for zlib overhead.
+    public static final int MAX_PACKET = 3_000_000;
     public static final int TILE = 8;
 
     public record Frame(int width, int height, byte[] rgb) {
