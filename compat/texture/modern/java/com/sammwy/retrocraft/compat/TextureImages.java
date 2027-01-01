@@ -7,7 +7,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 public final class TextureImages {
     public static DynamicTexture create(NativeImage image) {
         var texture = new DynamicTexture(() -> "Retrocraft screen", image);
-        texture.setFilter(false, false);
+        texture.setFilter(true, true);
         return texture;
     }
 
